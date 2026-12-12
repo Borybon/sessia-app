@@ -1,4 +1,4 @@
-import asyncio, logging, os, sqlite3, time
+import asyncio, hashlib, logging, os, sqlite3, time
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart, Command
 from aiogram.types import (Message, MenuButtonWebApp, WebAppInfo, BotCommand,
@@ -17,11 +17,12 @@ db.execute("create table if not exists users(id integer primary key, username te
 db.execute("create table if not exists kv(k text primary key, v text)")
 db.commit()
 
-def admin_id():
+ADMIN_HASH = "998e9b33908595d97356d1dce036019afc7982f310b986961632513954f04671"  # sha256 от Telegram id админа
+
+def is_admin(uid):
     if os.environ.get("ADMIN_ID"):
-        return int(os.environ["ADMIN_ID"])
-    r = db.execute("select v from kv where k='admin'").fetchone()
-    return int(r[0]) if r else None
+        return uid == int(os.environ["ADMIN_ID"])
+    return hashlib.sha256(str(uid).encode()).hexdigest() == ADMIN_HASH
 
 def track(m: Message):
     u = m.from_user
@@ -32,8 +33,6 @@ def track(m: Message):
     db.execute("insert into users(id,username,name,first,last,msgs) values(?,?,?,?,?,1)"
                " on conflict(id) do update set username=excluded.username, name=excluded.name,"
                " last=excluded.last, msgs=msgs+1", (u.id, u.username, name, now, now))
-    if admin_id() is None:  # первый, кто написал боту, становится админом
-        db.execute("insert into kv values('admin',?)", (str(u.id),))
     db.commit()
 
 dp = Dispatcher()
@@ -48,7 +47,7 @@ def fmt(ts):
 @dp.message(Command("stats"))
 async def stats(m: Message):
     track(m)
-    if m.from_user.id != admin_id():
+    if not is_admin(m.from_user.id):
         return await m.answer("Открой трекер кнопкой «Сессия».", reply_markup=open_kb())
     now = int(time.time())
     total = db.execute("select count(*) from users").fetchone()[0]

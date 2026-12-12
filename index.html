@@ -99,6 +99,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--text);outline-o
 .rb table{border-collapse:collapse;font-size:14px;display:block;overflow-x:auto}.rb td,.rb th{border:1px solid #444;padding:4px 6px}
 .rb blockquote{margin:0 0 10px;padding-left:12px;border-left:3px solid var(--done);color:#c9c4ba}
 #rin .w{border-radius:2px}#rin.mark .w{cursor:pointer}#rin .w.on{text-decoration:underline;text-decoration-color:#fff;text-decoration-thickness:1px;text-underline-offset:4px}
+#rin .w.sp:not(.rv){color:transparent;text-shadow:0 0 8px rgba(230,230,230,.95);cursor:pointer;text-decoration:none;user-select:none}#rin .w.sp.rv{animation:spv .3s}@keyframes spv{from{filter:blur(4px)}to{filter:none}}
 #rin.tell .w:not(.on){display:none}#rin.tell .emp{display:none}#rin.tell .w.on{margin-right:4px;text-decoration:none}
 #rtabs .btn{padding:8px 2px;font-size:13px}#mk[aria-pressed="true"],#tl[aria-pressed="true"]{background:var(--done);color:var(--ink);border-color:var(--done)}
 .rf{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));border-top:2px solid var(--edge);background:#151515}
@@ -302,10 +303,10 @@ function taskHtml(day,t){
     if(t.rand&&!t.chips){body=`<div class="nl"><span>${esc(t.label)}</span><button class="btn rand" data-r="${t.rand.map(x=>x.join(':')).join(',')}">Случайный</button></div>`;return `<div class="t${on?' on':''}${miss?' miss':''}" style="align-items:center"><button class="box" data-t="${k(day.d,t)}" aria-pressed="${on}" aria-label="Отметить"></button><div class="grow">${body}</div></div>`}
   if(t.t==='new'||t.t==='rep'){
     const ttl=t.s==='F'?FQ[t.n].join(' · '):title(t.s,t.n);
-    body=`<button class="open" data-o="${t.s}:${t.n}"><span class="tag">${NM[t.s]} ${t.s==='F'?'Б':''}${t.n}</span><span class="tt">${esc(ttl)}</span>${st.weak[wk(t.s,t.n)]?'<span class="weak">• слабый</span>':''}<em>${t.t==='new'?'новый · пересказ + карточка':'повтор по «Устно»'}</em></button>`;
+    body=`<button class="open" data-o="${t.s}:${t.n}"${t.t==='rep'?' data-rev':''}><span class="tag">${NM[t.s]} ${t.s==='F'?'Б':''}${t.n}</span><span class="tt">${esc(ttl)}</span>${st.weak[wk(t.s,t.n)]?'<span class="weak">• слабый</span>':''}<em>${t.t==='new'?'новый · пересказ + карточка':'повтор по «Устно»'}</em></button>`;
   }else{
     body=`<span>${esc(t.label)}</span>`;
-    if(t.chips)body+=`<div class="chips">${t.chips.map(c=>chip(c[0],c[1])).join('')}</div>`;
+    if(t.chips)body+=`<div class="chips" data-rev>${t.chips.map(c=>chip(c[0],c[1])).join('')}</div>`;
     if(t.rand)body+=`<div><button class="btn rand" data-r="${t.rand.map(x=>x.join(':')).join(',')}">Случайный билет</button></div>`;
   }
   return `<div class="t${on?' on':''}${miss?' miss':''}"><button class="box" data-t="${k(day.d,t)}" aria-pressed="${on}" aria-label="Отметить"></button><div class="grow">${body}</div></div>`;
@@ -349,12 +350,14 @@ document.getElementById('cfgb').addEventListener('change',e=>{if(e.target.id==='
 function render(){renderCfg();renderExams();renderStrip();renderDay();renderList()}
 const cache={};
 async function getSub(s){if(!cache[s]){const el=document.getElementById('d-'+s);if(el)cache[s]=JSON.parse(el.textContent);else throw new Error('no data')}return cache[s]}
-let R=null,lastR='',MK=false,TL=false;
+let R=null,lastR='',MK=false,TL=false,REV=false;
 const hk=()=>R.s+R.n+':'+st.view;
 function wrapWords(root){let i=0;const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const ns=[];while(tw.nextNode())ns.push(tw.currentNode);
  ns.forEach(n=>{if(!n.nodeValue.trim())return;const f=document.createDocumentFragment();n.nodeValue.split(/(\s+)/).forEach(p=>{if(!p)return;if(/^\s+$/.test(p)){f.appendChild(document.createTextNode(p));return}const s=document.createElement('span');s.className='w';s.dataset.i=i++;s.textContent=p;f.appendChild(s)});n.parentNode.replaceChild(f,n)})}
+function spGroup(root){let g=0,prev=null;root.querySelectorAll('.w').forEach(w=>{if(!w.classList.contains('sp')){prev=null;return}if(!prev)g++;w.dataset.g=g;prev=w})}
 function applyHl(){const inn=document.getElementById('rin');if(!R||isG(R.n))return;if(st.view==='b'){const tb=true;document.getElementById('mk').hidden=tb;document.getElementById('tl').hidden=tb;inn.className='in';return}const set=new Set((st.hl||{})[hk()]||[]);inn.querySelectorAll('.w').forEach(w=>w.classList.toggle('on',set.has(+w.dataset.i)));
  inn.querySelectorAll('p,li,h3,h4,td,th,blockquote').forEach(b=>b.classList.toggle('emp',!b.querySelector('.w.on')));
+ inn.querySelectorAll('.w').forEach(w=>w.classList.toggle('sp',REV&&!MK&&st.view==='o'&&(w.classList.contains('on')||!!w.closest('strong,b'))));spGroup(inn);
  const tb=st.view==='b';document.getElementById('mk').hidden=tb;document.getElementById('tl').hidden=tb;inn.className=tb?'in':(MK?'in mark':'in')+(TL?' tell':'');document.getElementById('mk').setAttribute('aria-pressed',MK);document.getElementById('tl').setAttribute('aria-pressed',TL);}
 async function openT(s,n){
   const same=R&&R.s===s&&R.n===n;if(!same||!st.view)st.view=isG(n)?'n':'b';R={s,n};const rd=document.getElementById('rd');rd.hidden=false;document.body.style.overflow='hidden';
@@ -372,6 +375,7 @@ function ticketHTML(s,n){const qs=s==='F'?(FQ[n]||[]).map((q,i)=>`<p>${i+1}. ${e
 function viewHTML(d,v,n){return v==='n'?((d.n[n]?d.n[n]+'<h3 class="sep">Сам ответ</h3>':'<p class="note">Пояснения к этому билету ещё пишутся, пока просто ответ.</p>')+(d.s[n]||'')):((d.o||{})[n]||d.s[n]||'<p class="note">Нет текста</p>')}
 function keysHTML(d,s,n){let out='';[['o','Устно'],['n','С нуля']].forEach(([v,lb])=>{const ids=(st.hl||{})[s+n+':'+v]||[];if(!ids.length)return;const box=document.createElement('div');box.innerHTML=viewHTML(d,v,n);wrapWords(box);const set=new Set(ids);
   box.querySelectorAll('.w').forEach(w=>{if(set.has(+w.dataset.i))w.classList.add('on')});box.querySelectorAll('p,li,h3,h4,td,th,blockquote').forEach(b=>{if(!b.querySelector('.w.on'))b.classList.add('emp')});
+  if(REV&&v==='o'){box.querySelectorAll('.w.on').forEach(w=>w.classList.add('sp'));spGroup(box)}
   out+=`<div class="kw-t">${box.innerHTML}</div>`});
  return `<button class="btn kw-b" id="kwb">ключевые слова из маркера</button><div class="kw" id="kwx" hidden>${out||'<p class="note">Пока ничего не подчёркнуто. Подчеркни слова Маркером во вкладке «С нуля» или «Устно».</p>'}</div>`}
 function fitKw(){const x=document.getElementById('kwx'),rb=document.getElementById('rb');if(!x||x.hidden)return;let fs=17;x.style.fontSize=fs+'px';x.style.lineHeight='1.45';
@@ -383,9 +387,10 @@ function closeR(){document.getElementById('rd').hidden=true;document.body.style.
 function setSel(d,smooth){sel=d;renderStrip();renderDay();scrollStrip(smooth)}
 document.addEventListener('click',e=>{
   const g=x=>e.target.closest(x);let b;
+  if(b=g('#rin .w.sp:not(.rv)')){const box=b.closest('.kw-t')||document.getElementById('rin');box.querySelectorAll(`.w.sp[data-g="${b.dataset.g}"]`).forEach(w=>w.classList.add('rv'));return}
   if(b=g('[data-t]')){const key=b.dataset.t;if(st.done[key])delete st.done[key];else st.done[key]=1;save();renderStrip();renderDay();renderExams();renderList()}
-  else if(b=g('[data-o]')){const [s,n]=b.dataset.o.split(':');openT(s,isG(n)?n:+n)}
-  else if(b=g('[data-r]')){const pool=b.dataset.r.split(',').map(x=>x.split(':'));let p,i=0;do{p=pool[Math.floor(Math.random()*pool.length)];i++}while(pool.length>1&&lastR===p.join(':')&&i<10);lastR=p.join(':');openT(p[0],+p[1])}
+  else if(b=g('[data-o]')){const [s,n]=b.dataset.o.split(':');REV=!!b.closest('[data-rev]');openT(s,isG(n)?n:+n)}
+  else if(b=g('[data-r]')){const pool=b.dataset.r.split(',').map(x=>x.split(':'));let p,i=0;do{p=pool[Math.floor(Math.random()*pool.length)];i++}while(pool.length>1&&lastR===p.join(':')&&i<10);lastR=p.join(':');REV=true;openT(p[0],+p[1])}
   else if(b=g('.d')){setSel(b.dataset.d,true)}
   else if(b=g('[data-tab]')){tab=b.dataset.tab;renderList()}
   else if(b=g('#rtabs [data-v]')){st.view=b.dataset.v;save();if(R)openT(R.s,R.n)}

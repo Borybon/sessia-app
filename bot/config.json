@@ -1,7 +1,0 @@
-{
-  "name": "Сессия",
-  "short_description": "Трекер подготовки к сессии: билеты, план, повторы",
-  "description": "Открой трекер кнопкой «Сессия» внизу слева.",
-  "commands": [],
-  "menu_button": {"text": "Сессия", "url": "https://borybon.github.io/sessia-app/"}
-}

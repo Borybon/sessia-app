@@ -1,0 +1,13 @@
+name: bot settings
+on:
+  push:
+    paths: ["bot/**"]
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 bot/apply.py
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}

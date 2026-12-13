@@ -200,18 +200,11 @@ async def stats(m: Message):
     d1 = db.execute("select count(*) from users where last>?", (now - 86400,)).fetchone()[0]
     d7 = db.execute("select count(*) from users where last>?", (now - 7 * 86400,)).fetchone()[0]
     rows = db.execute("select id,username,name,first,last,msgs from users order by last desc limit 30").fetchall()
-    lines = [app_stats(), "", f"Бот (кто писал боту): всего {total} · за сутки {d1} · за 7 дней {d7}", ""]
+    lines = [app_stats(), "", ticket_stats(), "", f"Бот (кто писал боту): всего {total} · за сутки {d1} · за 7 дней {d7}", ""]
     for i, un, nm, f, l, c in rows:
         who = (nm or "") + (f" @{un}" if un else f" id{i}")
         lines.append(f"{who} — с {fmt(f)}, был {fmt(l)}, сообщений {c}")
     await send_long(m, "\n".join(lines))
-
-@dp.message(Command("tickets"))
-async def tickets(m: Message):
-    track(m)
-    if not is_admin(m.from_user.id):
-        return await m.answer("Открой трекер кнопкой «Сессия».", reply_markup=open_kb())
-    await send_long(m, ticket_stats())
 
 @dp.message(CommandStart())
 async def start(m: Message):

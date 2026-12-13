@@ -118,9 +118,10 @@ async def start_web():
     app.router.add_route("POST", "/e", ev_handler)
     app.router.add_route("OPTIONS", "/e", ev_handler)
     app.router.add_get("/ping", ping)
+    app.router.add_get("/", ping)
     r = web.AppRunner(app, access_log=None)
     await r.setup()
-    await web.TCPSite(r, "127.0.0.1", int(os.environ.get("STATS_PORT", "8088"))).start()
+    await web.TCPSite(r, "127.0.0.1", int(os.environ.get("STATS_PORT", "47821"))).start()
 
 def tname(s, n):
     return f"{NM.get(s, s)} {'шпаргалка' if n.startswith('g') else ('б.' if s == 'F' else '№') + n}"
@@ -221,7 +222,10 @@ async def main():
     bot = Bot(TOKEN)
     await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Сессия", web_app=WebAppInfo(url=APP_URL)))
     await bot.set_my_commands([BotCommand(command="start", description="Открыть трекер")])
-    await start_web()
+    try:
+        await start_web()
+    except OSError as e:  # порт занят — бот работает дальше, без приёма статистики
+        logging.error("stats web server failed: %s", e)
     await dp.start_polling(bot)
 
 if __name__ == "__main__":

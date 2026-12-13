@@ -1,10 +1,11 @@
 #!/bin/bash
-# HTTPS для приёма статистики трекера: Caddy (сертификат Let's Encrypt) → бот на 127.0.0.1:8088.
+# HTTPS для приёма статистики трекера: Caddy (сертификат Let's Encrypt) → бот на 127.0.0.1:$PORT.
 # Запускается из update.sh под root, идемпотентно. Итог пишет в /opt/sessia_bot/https_status (его показывает /stats).
 set -u
 D=/opt/sessia_bot
 ST=$D/https_status
 HOST=$(tr -d ' \n' < $D/repo/deploy/stats_host)
+PORT=47821
 say(){ echo "$(date '+%d.%m %H:%M') $*" > $ST; chmod 644 $ST; }
 # уже работает — выходим
 grep -q " ok$" $ST 2>/dev/null && exit 0
@@ -20,7 +21,7 @@ if ! grep -qs "$HOST" /etc/caddy/Caddyfile; then
       { say "не удалось поставить caddy (apt)"; exit 0; }
   fi
   BLOCK="$HOST {
-	reverse_proxy 127.0.0.1:8088
+	reverse_proxy 127.0.0.1:$PORT
 }"
   if [ ! -s /etc/caddy/Caddyfile ] || grep -q "/usr/share/caddy" /etc/caddy/Caddyfile; then
     # стандартный Caddyfile из пакета (заглушка на :80) — заменяем, копию сохраняем
@@ -35,10 +36,16 @@ if ! grep -qs "$HOST" /etc/caddy/Caddyfile; then
   fi
   systemctl enable caddy >/dev/null 2>&1
   systemctl reload caddy 2>/dev/null || systemctl restart caddy
+elif ! grep -q "reverse_proxy 127.0.0.1:$PORT" /etc/caddy/Caddyfile; then
+  # порт бота сменился (8088 на VPS занят другой программой) — правим прокси
+  sed -i "s#reverse_proxy 127.0.0.1:[0-9]*#reverse_proxy 127.0.0.1:$PORT#" /etc/caddy/Caddyfile
+  systemctl reload caddy 2>/dev/null || systemctl restart caddy
 fi
 for i in $(seq 1 12); do
   if [ "$(curl -s -m 5 https://$HOST/ping)" = "ok" ]; then say "https://$HOST ok"; exit 0; fi
   sleep 5
 done
-say "caddy стоит, ждём сертификат или ответ бота (https://$HOST/ping)"
+R=$(curl -s -m 5 -w ' [%{http_code}]' https://$HOST/ping 2>&1 | head -c 80 | tr '\n' ' ')
+L=$(ss -Hltnp "( sport = :$PORT )" 2>/dev/null | awk '{print $4, $6}' | head -2 | tr '\n' ' ')
+say "caddy стоит, ждём сертификат или ответ бота (https://$HOST/ping). Ответ: $R; порт $PORT: ${L:-никто не слушает}"
 exit 0

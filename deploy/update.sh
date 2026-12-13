@@ -8,6 +8,7 @@ OLD=$($G rev-parse HEAD)
 $G fetch -q origin main
 $G reset -q --hard origin/main
 NEW=$($G rev-parse HEAD)
+bash $D/repo/deploy/https.sh || true
 [ "$OLD" = "$NEW" ] && exit 0
 if $G diff --name-only "$OLD" "$NEW" | grep -q '^bot/requirements.txt'; then
   sudo -u sessiabot $D/venv/bin/pip install -q -r bot/requirements.txt

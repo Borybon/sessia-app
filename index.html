@@ -259,6 +259,11 @@ try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r){st=Object.assign
 let NEEDSAVE=TS>0&&migrate(st);if(!TS)st.mig=2;
 let DBP=null,dbTimer=0;
 let TGSAVE=null,tgT=0;
+const TRK_URL='https://144-31-223-198.sslip.io/e';
+function TRK(ev,s,n){try{let a=null;try{a=localStorage.getItem('sessia-aid');if(!a){a=(Math.random().toString(36).slice(2)+Date.now().toString(36)).slice(0,20);localStorage.setItem('sessia-aid',a)}}catch(e){a='x'+Date.now().toString(36)}
+  const tg=window.Telegram&&Telegram.WebApp;const b=JSON.stringify({ev,s:s||'',n:n==null?'':String(n),aid:a,init:(tg&&tg.initData)||''});
+  if(!(navigator.sendBeacon&&navigator.sendBeacon(TRK_URL,new Blob([b],{type:'text/plain'}))))fetch(TRK_URL,{method:'POST',body:b,mode:'no-cors',keepalive:true}).catch(()=>{})}catch(e){}}
+setTimeout(()=>TRK('open'),800);
 function save(){TS=Date.now();if(TGSAVE){clearTimeout(tgT);tgT=setTimeout(TGSAVE,800)}try{localStorage.setItem(KEY,JSON.stringify({st,t:TS}))}catch(e){}if(DBP){clearTimeout(dbTimer);dbTimer=setTimeout(()=>DBP.set({j:JSON.stringify(st),t:TS}).catch(()=>{}),700)}}
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -361,6 +366,7 @@ function applyHl(){const inn=document.getElementById('rin');if(!R||isG(R.n))retu
  markKeys(inn,REV&&!MK&&st.view==='o');
  const tb=st.view==='b';document.getElementById('mk').hidden=tb;document.getElementById('tl').hidden=tb;inn.className=tb?'in':(MK?'in mark':'in')+(TL?' tell':'');document.getElementById('mk').setAttribute('aria-pressed',MK);document.getElementById('tl').setAttribute('aria-pressed',TL);}
 async function openT(s,n){
+  {const rd0=document.getElementById('rd');if(!(R&&R.s===s&&R.n===n)||(rd0&&rd0.hidden))TRK('t',s,n)}
   const same=R&&R.s===s&&R.n===n;if(!same||!st.view)st.view=isG(n)?'n':'b';R={s,n};const rd=document.getElementById('rd');rd.hidden=false;document.body.style.overflow='hidden';
   document.getElementById('rti').innerHTML=isG(n)?`${NM[s]}<small>Шпаргалка: ${shName(s,n)}</small>`:`${NM[s]} · ${s==='F'?'билет ':'№ '}${n}<small>${esc(title(s,n))}</small>`;
   document.querySelectorAll('#rtabs [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.view));

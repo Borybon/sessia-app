@@ -12,6 +12,16 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(BASE, "..", ".env"))
 TOKEN = os.environ["BOT_TOKEN"]
 APP_URL = os.environ.get("APP_URL", "https://borybon.github.io/sessia-app/")
+
+
+def app_url():
+    # ?v=<хеш index.html>: Telegram кэширует Mini App, новый адрес заставляет загрузить свежую версию
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "index.html"), "rb") as f:
+            v = hashlib.md5(f.read()).hexdigest()[:8]
+    except OSError:
+        return APP_URL
+    return APP_URL + ("&" if "?" in APP_URL else "?") + "v=" + v
 DB = os.environ.get("DB_PATH", os.path.join(BASE, "..", "..", "sessia.db"))
 
 db = sqlite3.connect(DB)
@@ -186,7 +196,7 @@ dp = Dispatcher()
 
 def open_kb():
     return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="Открыть трекер", web_app=WebAppInfo(url=APP_URL))]])
+        InlineKeyboardButton(text="Открыть трекер", web_app=WebAppInfo(url=app_url()))]])
 
 def fmt(ts):
     return datetime.fromtimestamp(ts, MSK).strftime("%d.%m %H:%M")
@@ -220,7 +230,7 @@ async def other(m: Message):
 async def main():
     logging.basicConfig(level=logging.INFO)
     bot = Bot(TOKEN)
-    await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Сессия", web_app=WebAppInfo(url=APP_URL)))
+    await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Сессия", web_app=WebAppInfo(url=app_url())))
     await bot.set_my_commands([BotCommand(command="start", description="Открыть трекер")])
     try:
         await start_web()

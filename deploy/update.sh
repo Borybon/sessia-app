@@ -1,5 +1,5 @@
 #!/bin/bash
-# Запускается таймером: тянет main, при изменениях в bot/ ставит зависимости и перезапускает бота.
+# Запускается таймером: тянет main, при изменениях в bot/ или index.html перезапускает бота (новый ?v= в кнопке Mini App).
 set -eu
 D=/opt/sessia_bot
 cd $D/repo
@@ -13,6 +13,6 @@ bash $D/repo/deploy/https.sh || true
 if $G diff --name-only "$OLD" "$NEW" | grep -q '^bot/requirements.txt'; then
   sudo -u sessiabot $D/venv/bin/pip install -q -r bot/requirements.txt
 fi
-if $G diff --name-only "$OLD" "$NEW" | grep -q '^bot/'; then
+if $G diff --name-only "$OLD" "$NEW" | grep -qE '^(bot/|index.html)'; then
   systemctl restart sessia-bot
 fi

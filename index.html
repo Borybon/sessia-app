@@ -156,7 +156,7 @@ details summary{cursor:pointer;font-weight:800;padding:4px 0}
 <div id="rd" hidden role="dialog" aria-modal="true" aria-labelledby="rti">
   <div class="rh">
     <div class="row"><div class="ti" id="rti"></div><button class="btn" id="rx" aria-label="Закрыть">✕</button></div>
-    <div class="tabs" id="rtabs"><button class="btn" data-v="b">Билет</button><button class="btn" data-v="s">Ответ</button><button class="btn" data-v="c">Контекст</button><button class="btn" data-v="o">Развёрнуто</button><button class="btn" data-v="z">Запомнить</button><button class="btn" id="mk" aria-pressed="false">Маркер</button><button class="btn" id="tl" aria-pressed="false">Рассказать</button></div>
+    <div class="tabs" id="rtabs"><button class="btn" data-v="b">Билет</button><button class="btn" data-v="s">Ответ</button><button class="btn" id="mk" aria-pressed="false">Маркер</button><button class="btn" id="tl" aria-pressed="false">Рассказать</button></div>
   </div>
   <div class="rb" id="rb"><div class="in" id="rin"></div></div>
   <div class="rf"><button class="btn" id="rp">‹</button><button class="btn w" id="rw" aria-pressed="false">Слабый</button><button class="btn" id="rn">›</button></div>
@@ -363,25 +363,26 @@ function wrapWords(root){let i=0;const tw=document.createTreeWalker(root,NodeFil
  ns.forEach(n=>{if(!n.nodeValue.trim())return;const f=document.createDocumentFragment();n.nodeValue.split(/(\s+)/).forEach(p=>{if(!p)return;if(/^\s+$/.test(p)){f.appendChild(document.createTextNode(p));return}const s=document.createElement('span');s.className='w';s.dataset.i=i++;s.textContent=p;f.appendChild(s)});n.parentNode.replaceChild(f,n)})}
 function markKeys(root,on){root.querySelectorAll('.w').forEach(w=>w.classList.toggle('sp',on&&w.classList.contains('on')));spGroup(root)}
 function spGroup(root){let g=0,prev=null;root.querySelectorAll('.w').forEach(w=>{if(!w.classList.contains('sp')){prev=null;return}if(!prev)g++;w.dataset.g=g;prev=w})}
-function applyHl(){const inn=document.getElementById('rin');if(!R||isG(R.n))return;if(st.view==='b'){const tb=true;document.getElementById('mk').hidden=tb;document.getElementById('tl').hidden=tb;inn.className='in';return}const set=new Set((st.hl||{})[hk()]||[]);inn.querySelectorAll('.w').forEach(w=>w.classList.toggle('on',set.has(+w.dataset.i)));
+function applyHl(){const inn=document.getElementById('rin');if(!R||isG(R.n))return;if(st.view==='b'){const tb=true;document.getElementById('mk').hidden=tb;document.getElementById('tl').hidden=tb;inn.className='in';return}const secs=[...inn.querySelectorAll('.sec')],roots=secs.length?secs:[inn];roots.forEach(sc=>{const set=new Set((st.hl||{})[R.s+R.n+':'+(sc.dataset.sv||st.view)]||[]);sc.querySelectorAll('.w').forEach(w=>w.classList.toggle('on',set.has(+w.dataset.i)))});
  inn.querySelectorAll('p,li,h3,h4,td,th,blockquote').forEach(b=>b.classList.toggle('emp',!b.querySelector('.w.on')));
- markKeys(inn,REV&&!MK&&st.view!=='c');
+ roots.forEach(sc=>markKeys(sc,REV&&!MK&&(sc.dataset.sv||st.view)!=='c'));
  const tb=st.view==='b';document.getElementById('mk').hidden=tb;document.getElementById('tl').hidden=tb;inn.className=tb?'in':(MK?'in mark':'in')+(TL?' tell':'');document.getElementById('mk').setAttribute('aria-pressed',MK);document.getElementById('tl').setAttribute('aria-pressed',TL);}
 async function openT(s,n){
   {const rd0=document.getElementById('rd');if(!(R&&R.s===s&&R.n===n)||(rd0&&rd0.hidden))TRK('t',s,n)}
-  const same=R&&R.s===s&&R.n===n;if(!same||!st.view)st.view=isG(n)?'c':'b';R={s,n};const rd=document.getElementById('rd');rd.hidden=false;document.body.style.overflow='hidden';
+  const same=R&&R.s===s&&R.n===n;if(!same||!st.view)st.view=isG(n)?'c':'b';if(!isG(n)&&'ncoz'.includes(st.view))st.view='s';R={s,n};const rd=document.getElementById('rd');rd.hidden=false;document.body.style.overflow='hidden';
   document.getElementById('rti').innerHTML=isG(n)?`${NM[s]}<small>Шпаргалка: ${shName(s,n)}</small>`:`${NM[s]} · № ${n}<small>${esc(title(s,n))}</small>`;
   document.querySelectorAll('#rtabs [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.view));
   document.getElementById('rtabs').style.display=isG(n)?'none':'';document.querySelector('.rf').style.display=isG(n)?'none':'';document.getElementById('mk').hidden=document.getElementById('tl').hidden=st.view==='b';
   const w=!!st.weak[wk(s,n)],rw=document.getElementById('rw');rw.setAttribute('aria-pressed',w);rw.textContent=w?'• Слабый':'Слабый';
   const inn=document.getElementById('rin');inn.innerHTML='<p class="note">Загрузка…</p>';document.getElementById('rb').scrollTop=0;
-  try{const d=await getSub(s);if(R.s!==s||R.n!==n)return;if(st.view==='n')st.view='s';if(st.view==='b'){inn.innerHTML=ticketHTML(s,n)+keysHTML(d,s,n);applyHl();return}inn.innerHTML=viewHTML(d,st.view,n);if(!isG(n))wrapWords(inn);applyHl()}
+  try{const d=await getSub(s);if(R.s!==s||R.n!==n)return;if(st.view==='n')st.view='s';if(st.view==='b'){inn.innerHTML=ticketHTML(s,n)+keysHTML(d,s,n);applyHl();return}if(!isG(n)&&st.view==='s'){inn.innerHTML=allHTML(d,n);inn.querySelectorAll('.sec').forEach(wrapWords)}else{inn.innerHTML=viewHTML(d,st.view,n);if(!isG(n))wrapWords(inn)}applyHl()}
   catch(e){inn.innerHTML='<p class="note">Не загрузилось. Проверь связь и открой ещё раз.</p>'}
 }
 const DISC={R:'Римское частное право',F:'Философия',G:'История отечественного государства и права',T:'Теория государства и права'};
 function ticketHTML(s,n){const qs=`<p>${esc(title(s,n))}</p>`;
  return `<div class="tk"><div class="tk-h"><b><i>МГИМО МИД России</i></b><br>Международно-правовой факультет<br><b class="tk-n">БИЛЕТ № ${n}</b><br>к экзамену по дисциплине:<br>${DISC[s]}</div><div class="tk-q">${qs}</div></div>`}
 function viewHTML(d,v,n){const N='<p class="note">Нет текста</p>';return v==='c'?(d.n[n]||N):v==='s'?(d.s[n]||N):v==='z'?((d.z||{})[n]||'<p class="note">Ещё пишется.</p>'):((d.o||{})[n]||N)}
+function allHTML(d,n){const parts=[['s','Ответ',d.s[n]],['c','Контекст',(d.n||{})[n]],['o','Развёрнуто',(d.o||{})[n]],['z','Запомнить',(d.z||{})[n]]].filter(p=>p[2]);if(!parts.length)return '<p class="note">Нет текста</p>';return parts.map(([v,lb,h],i)=>(i?`<h3 class="sep">${lb}</h3>`:'')+`<div class="sec" data-sv="${v}">${h}</div>`).join('')}
 function keysHTML(d,s,n){let out='';[['s','Ответ'],['c','Контекст'],['o','Развёрнуто'],['z','Запомнить']].forEach(([v,lb])=>{const ids=(st.hl||{})[s+n+':'+v]||[];if(!ids.length)return;const box=document.createElement('div');box.innerHTML=viewHTML(d,v,n);wrapWords(box);const set=new Set(ids);
   box.querySelectorAll('.w').forEach(w=>{if(set.has(+w.dataset.i))w.classList.add('on')});box.querySelectorAll('p,li,h3,h4,td,th,blockquote').forEach(b=>{if(!b.querySelector('.w.on'))b.classList.add('emp')});
   out+=`<div class="kw-t">${box.innerHTML}</div>`});
@@ -395,7 +396,7 @@ function closeR(){document.getElementById('rd').hidden=true;document.body.style.
 function setSel(d,smooth){sel=d;renderStrip();renderDay();scrollStrip(smooth)}
 document.addEventListener('click',e=>{
   const g=x=>e.target.closest(x);let b;
-  if(b=g('#rin .w.sp:not(.rv)')){const box=b.closest('.kw-t')||document.getElementById('rin');box.querySelectorAll(`.w.sp[data-g="${b.dataset.g}"]`).forEach(w=>w.classList.add('rv'));return}
+  if(b=g('#rin .w.sp:not(.rv)')){const box=b.closest('.kw-t')||b.closest('.sec')||document.getElementById('rin');box.querySelectorAll(`.w.sp[data-g="${b.dataset.g}"]`).forEach(w=>w.classList.add('rv'));return}
   if(b=g('[data-t]')){const key=b.dataset.t;if(st.done[key])delete st.done[key];else st.done[key]=1;save();renderStrip();renderDay();renderExams();renderList()}
   else if(b=g('[data-o]')){const [s,n]=b.dataset.o.split(':');REV=!!b.closest('[data-rev]');openT(s,isG(n)?n:+n)}
   else if(b=g('[data-r]')){const pool=b.dataset.r.split(',').map(x=>x.split(':'));let p,i=0;do{p=pool[Math.floor(Math.random()*pool.length)];i++}while(pool.length>1&&lastR===p.join(':')&&i<10);lastR=p.join(':');REV=true;openT(p[0],+p[1])}
@@ -411,7 +412,7 @@ document.addEventListener('click',e=>{
   else if(g('#kwb')){const x=document.getElementById('kwx'),b2=document.getElementById('kwb');x.hidden=!x.hidden;b2.setAttribute('aria-pressed',!x.hidden);fitKw()}
   else if(g('#mk')){MK=!MK;if(MK)TL=false;applyHl()}
   else if(g('#tl')){TL=!TL;if(TL)MK=false;applyHl()}
-  else if(MK&&(b=g('#rin .w'))){if(!R||isG(R.n)||st.view==='b')return;st.hl=st.hl||{};const a=new Set(st.hl[hk()]||[]),i=+b.dataset.i;if(a.has(i))a.delete(i);else a.add(i);if(a.size)st.hl[hk()]=[...a];else delete st.hl[hk()];save();applyHl()}
+  else if(MK&&(b=g('#rin .w'))){if(!R||isG(R.n)||st.view==='b')return;st.hl=st.hl||{};const sc=b.closest('.sec'),hkey=sc?R.s+R.n+':'+sc.dataset.sv:hk();const a=new Set(st.hl[hkey]||[]),i=+b.dataset.i;if(a.has(i))a.delete(i);else a.add(i);if(a.size)st.hl[hkey]=[...a];else delete st.hl[hkey];save();applyHl()}
   else if(g('#rx'))closeR();
   else if(g('#rp')||g('#rn')){if(!R||isG(R.n))return;const d=g('#rp')?-1:1,n=R.n+d;if(n>=1&&n<=CNT[R.s])openT(R.s,n)}
   else if(g('#rw')){if(!R||isG(R.n))return;const x=wk(R.s,R.n);if(st.weak[x])delete st.weak[x];else st.weak[x]=TD;save();rebuild();openT(R.s,R.n);render()}

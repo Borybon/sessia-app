@@ -134,7 +134,7 @@ details summary{cursor:pointer;font-weight:800;padding:4px 0}
 .offadd input{position:absolute!important;inset:0;width:100%!important;height:100%;opacity:0;border:0!important;padding:0!important;cursor:pointer}
 .shs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.shs .sh{flex:1 1 auto;min-height:38px;padding:6px 10px;font-size:13px;text-transform:none}
 .cw{color:#e57a72;margin:6px 0}.cb{display:flex;gap:8px;margin-top:8px}.cb .btn{flex:1}#cfgb .reset{margin-top:10px}
-#rin .rd-now{background:rgba(185,102,72,.2);box-shadow:0 0 0 6px rgba(185,102,72,.2);border-radius:2px}
+#rin .rd-now{background:rgba(185,102,72,.2);box-shadow:0 0 0 6px rgba(185,102,72,.2);border-radius:2px}#rin .w.rd-now{background:rgba(185,102,72,.38);box-shadow:5px 0 0 rgba(185,102,72,.38)}
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -157,7 +157,7 @@ details summary{cursor:pointer;font-weight:800;padding:4px 0}
 <div id="rd" hidden role="dialog" aria-modal="true" aria-labelledby="rti">
   <div class="rh">
     <div class="row"><div class="ti" id="rti"></div><button class="btn" id="rx" aria-label="Закрыть">✕</button></div>
-    <div class="tabs" id="rtabs"><button class="btn" data-v="b">Билет</button><button class="btn" data-v="s">Ответ</button><button class="btn" id="mk" aria-pressed="false">Маркер</button><button class="btn" id="spk" aria-pressed="false">Слушать</button><button class="btn" id="tl" aria-pressed="false">Рассказать</button></div>
+    <div class="tabs" id="rtabs"><button class="btn" data-v="b">Билет</button><button class="btn" data-v="s">Ответ</button><button class="btn" id="mk" aria-pressed="false">Маркер</button><button class="btn" id="spk" aria-pressed="false">Слушать</button><button class="btn" id="sps" hidden>Стоп</button><button class="btn" id="tl" aria-pressed="false">Рассказать</button></div>
   </div>
   <div class="rb" id="rb"><div class="in" id="rin"></div></div>
   <div class="rf"><button class="btn" id="rp">‹</button><button class="btn w" id="rw" aria-pressed="false">Слабый</button><button class="btn" id="rn">›</button></div>
@@ -368,13 +368,16 @@ function applyHl(){const inn=document.getElementById('rin');if(!R||isG(R.n))retu
  inn.querySelectorAll('p,li,h3,h4,td,th,blockquote').forEach(b=>b.classList.toggle('emp',!b.querySelector('.w.on')));
  roots.forEach(sc=>markKeys(sc,REV&&!MK&&(sc.dataset.sv||st.view)!=='c'));
  const tb=st.view==='b';document.getElementById('mk').hidden=tb;document.getElementById('tl').hidden=tb;inn.className=tb?'in':(MK?'in mark':'in')+(TL?' tell':'');document.getElementById('mk').setAttribute('aria-pressed',MK);document.getElementById('tl').setAttribute('aria-pressed',TL);}
-let SPK=null;
-function spStop(){SPK=null;try{speechSynthesis.cancel()}catch(e){}document.querySelectorAll('#rin .rd-now').forEach(x=>x.classList.remove('rd-now'));const b=document.getElementById('spk');if(b){b.setAttribute('aria-pressed','false');b.textContent='Слушать'}}
+const SP={on:false,playing:false,i:0,s:[],tok:null};
+function spBuild(){const inn=document.getElementById('rin');let els=[...inn.querySelectorAll('.tk-q p,h3.sep,.sec p,.sec li,.sec h3,.sec h4')];if(!els.length)els=[...inn.querySelectorAll('p,li,h3,h4')].filter(e=>!e.closest('.kw,.tk-h'));els=els.filter(e=>!els.some(o=>o!==e&&e.contains(o)));
+ const out=[];els.forEach(el=>{const ws=[...el.querySelectorAll('.w')];if(!ws.length){const t=el.innerText.replace(/\s+/g,' ').trim();if(t)out.push({el,ws:null,t});return}let cur=[];ws.forEach((w,j)=>{cur.push(w);const x=w.textContent,nx=ws[j+1];if(nx&&/[.!?…]["»)\]]*$/.test(x)&&!/^[А-ЯA-Z]\.$/.test(x)&&/^["«(]?[А-ЯЁA-Z0-9]/.test(nx.textContent)){out.push({el,ws:cur,t:cur.map(z=>z.textContent).join(' ')});cur=[]}});if(cur.length)out.push({el,ws:cur,t:cur.map(z=>z.textContent).join(' ')})});return out}
+function spMark(){document.querySelectorAll('#rin .rd-now').forEach(x=>x.classList.remove('rd-now'));const c=SP.s[SP.i];if(!c)return;(c.ws||[c.el]).forEach(x=>x.classList.add('rd-now'))}
+function spUi(){const b=document.getElementById('spk'),x=document.getElementById('sps');if(!b)return;b.textContent=!SP.on?'Слушать':SP.playing?'Пауза':'Играть';b.setAttribute('aria-pressed',SP.on);x.hidden=!SP.on}
+function spStop(){SP.on=false;SP.playing=false;SP.tok=null;try{speechSynthesis.cancel()}catch(e){}document.querySelectorAll('#rin .rd-now').forEach(x=>x.classList.remove('rd-now'));spUi()}
 function spVoice(){try{const v=speechSynthesis.getVoices().filter(x=>/^ru/i.test(x.lang));return v.find(x=>/Milena|Katya|Google/i.test(x.name))||v[0]||null}catch(e){return null}}
-function spStart(){const b=document.getElementById('spk');if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){b.textContent='Нет озвучки';return}
- const inn=document.getElementById('rin');let els=[...inn.querySelectorAll('.tk-q p,h3.sep,.sec p,.sec li,.sec h3,.sec h4')];if(!els.length)els=[...inn.querySelectorAll('p,li,h3,h4')].filter(e=>!e.closest('.kw,.tk-h'));els=els.filter(e=>!els.some(o=>o!==e&&e.contains(o)));
- try{speechSynthesis.cancel()}catch(e){}const tok={};SPK=tok;let i=0;b.setAttribute('aria-pressed','true');b.textContent='Стоп';
- const next=()=>{if(SPK!==tok)return;inn.querySelectorAll('.rd-now').forEach(x=>x.classList.remove('rd-now'));if(i>=els.length){spStop();return}const el=els[i++],t=el.innerText.replace(/\s+/g,' ').trim();if(!t){next();return}el.classList.add('rd-now');el.scrollIntoView({block:'center',behavior:'smooth'});const u=new SpeechSynthesisUtterance(t);u.lang='ru-RU';const v=spVoice();if(v)u.voice=v;u.onend=next;u.onerror=()=>{if(SPK===tok)setTimeout(next,50)};speechSynthesis.speak(u)};next()}
+function spEnter(){const b=document.getElementById('spk');if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){b.textContent='Нет озвучки';return}SP.s=spBuild();if(!SP.s.length)return;const top=document.getElementById('rb').getBoundingClientRect().top;let k=SP.s.findIndex(c=>(c.ws?c.ws[0]:c.el).getBoundingClientRect().top>=top-2);SP.i=k<0?0:k;SP.on=true;SP.playing=false;spMark();spUi()}
+function spPlay(){try{speechSynthesis.cancel()}catch(e){}const tok={};SP.tok=tok;SP.playing=true;spUi();const say=()=>{if(SP.tok!==tok)return;if(SP.i>=SP.s.length){spStop();return}spMark();const c=SP.s[SP.i];(c.ws?c.ws[0]:c.el).scrollIntoView({block:'center',behavior:'smooth'});const u=new SpeechSynthesisUtterance(c.t);u.lang='ru-RU';const v=spVoice();if(v)u.voice=v;u.onend=()=>{if(SP.tok!==tok)return;SP.i++;say()};u.onerror=()=>{if(SP.tok===tok)setTimeout(()=>{if(SP.tok!==tok)return;SP.i++;say()},50)};speechSynthesis.speak(u)};say()}
+function spPause(){SP.playing=false;SP.tok=null;try{speechSynthesis.cancel()}catch(e){}spUi()}
 async function openT(s,n){spStop();
   {const rd0=document.getElementById('rd');if(!(R&&R.s===s&&R.n===n)||(rd0&&rd0.hidden))TRK('t',s,n)}
   const same=R&&R.s===s&&R.n===n;if(!same||!st.view)st.view=isG(n)?'c':'b';if(!isG(n)&&'ncoz'.includes(st.view))st.view='s';R={s,n};const rd=document.getElementById('rd');rd.hidden=false;document.body.style.overflow='hidden';
@@ -405,6 +408,7 @@ function setSel(d,smooth){sel=d;renderStrip();renderDay();scrollStrip(smooth)}
 document.addEventListener('click',e=>{
   const g=x=>e.target.closest(x);let b;
   if(b=g('#rin .w.sp:not(.rv)')){const box=b.closest('.kw-t')||b.closest('.sec')||document.getElementById('rin');box.querySelectorAll(`.w.sp[data-g="${b.dataset.g}"]`).forEach(w=>w.classList.add('rv'));return}
+  if(SP.on&&!MK&&(b=g('#rin'))&&!g('#kwb')){const k=SP.s.findIndex(c=>c.ws?c.ws.includes(e.target.closest('.w')):c.el.contains(e.target));if(k>=0){SP.i=k;spPlay();return}}
   if(b=g('[data-t]')){const key=b.dataset.t;if(st.done[key])delete st.done[key];else st.done[key]=1;save();renderStrip();renderDay();renderExams();renderList()}
   else if(b=g('[data-o]')){const [s,n]=b.dataset.o.split(':');REV=!!b.closest('[data-rev]');openT(s,isG(n)?n:+n)}
   else if(b=g('[data-r]')){const pool=b.dataset.r.split(',').map(x=>x.split(':'));let p,i=0;do{p=pool[Math.floor(Math.random()*pool.length)];i++}while(pool.length>1&&lastR===p.join(':')&&i<10);lastR=p.join(':');REV=true;openT(p[0],+p[1])}
@@ -418,7 +422,8 @@ document.addEventListener('click',e=>{
   else if(g('#cdone')){CFGO=false;if(!st.cfgSeen){st.cfgSeen=1;save()}renderCfg();document.getElementById('cfg').scrollIntoView({block:'nearest'})}
   else if(g('#reset')){resetClick(e.target.closest('#reset'))}
   else if(g('#kwb')){const x=document.getElementById('kwx'),b2=document.getElementById('kwb');x.hidden=!x.hidden;b2.setAttribute('aria-pressed',!x.hidden);fitKw()}
-  else if(g('#spk')){if(SPK)spStop();else spStart()}
+  else if(g('#spk')){if(!SP.on)spEnter();else if(SP.playing)spPause();else spPlay()}
+  else if(g('#sps')){spStop()}
   else if(g('#mk')){MK=!MK;if(MK)TL=false;applyHl()}
   else if(g('#tl')){TL=!TL;if(TL)MK=false;applyHl()}
   else if(MK&&(b=g('#rin .w'))){if(!R||isG(R.n)||st.view==='b')return;st.hl=st.hl||{};const sc=b.closest('.sec'),hkey=sc?R.s+R.n+':'+sc.dataset.sv:hk();const a=new Set(st.hl[hkey]||[]),i=+b.dataset.i;if(a.has(i))a.delete(i);else a.add(i);if(a.size)st.hl[hkey]=[...a];else delete st.hl[hkey];save();applyHl()}

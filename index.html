@@ -382,7 +382,7 @@ const DISC={R:'Римское частное право',F:'Философия',
 function ticketHTML(s,n){const qs=`<p>${esc(title(s,n))}</p>`;
  return `<div class="tk"><div class="tk-h"><b><i>МГИМО МИД России</i></b><br>Международно-правовой факультет<br><b class="tk-n">БИЛЕТ № ${n}</b><br>к экзамену по дисциплине:<br>${DISC[s]}</div><div class="tk-q">${qs}</div></div>`}
 function viewHTML(d,v,n){const N='<p class="note">Нет текста</p>';return v==='c'?(d.n[n]||N):v==='s'?(d.s[n]||N):v==='z'?((d.z||{})[n]||'<p class="note">Ещё пишется.</p>'):((d.o||{})[n]||N)}
-function allHTML(d,n){const parts=[['s','Ответ',d.s[n]],['c','Контекст',(d.n||{})[n]],['o','Развёрнуто',(d.o||{})[n]],['z','Запомнить',(d.z||{})[n]]].filter(p=>p[2]);if(!parts.length)return '<p class="note">Нет текста</p>';return parts.map(([v,lb,h],i)=>(i?`<h3 class="sep">${lb}</h3>`:'')+`<div class="sec" data-sv="${v}">${h}</div>`).join('')}
+function allHTML(d,n){const parts=[['c','Контекст',(d.n||{})[n]],['o','Развёрнуто',(d.o||{})[n]],['z','Запомнить',(d.z||{})[n]]].filter(p=>p[2]);if(!parts.length)return '<p class="note">Нет текста</p>';return parts.map(([v,lb,h],i)=>(i?`<h3 class="sep">${lb}</h3>`:'')+`<div class="sec" data-sv="${v}">${h}</div>`).join('')}
 function keysHTML(d,s,n){let out='';[['s','Ответ'],['c','Контекст'],['o','Развёрнуто'],['z','Запомнить']].forEach(([v,lb])=>{const ids=(st.hl||{})[s+n+':'+v]||[];if(!ids.length)return;const box=document.createElement('div');box.innerHTML=viewHTML(d,v,n);wrapWords(box);const set=new Set(ids);
   box.querySelectorAll('.w').forEach(w=>{if(set.has(+w.dataset.i))w.classList.add('on')});box.querySelectorAll('p,li,h3,h4,td,th,blockquote').forEach(b=>{if(!b.querySelector('.w.on'))b.classList.add('emp')});
   out+=`<div class="kw-t">${box.innerHTML}</div>`});
